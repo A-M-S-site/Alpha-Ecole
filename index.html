@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de Fiches BFEM 3ème | AMS</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #1e6b3a;
+    --secondary: #f4c430;
+    --accent: #d62828;
+    --dark: #1a1a1a;
+    --light: #f7f9f7;
+    --border: #dcdcdc;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: var(--light);
+    color: var(--dark);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+  .watermark {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(4rem, 18vw, 15rem);
+    font-weight: 900;
+    color: rgba(30, 107, 58, 0.08);
+    transform: rotate(-30deg);
+    pointer-events: none;
+    z-index: 0;
+    user-select: none;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+  .header {
+    background: linear-gradient(135deg, var(--primary), #0f4d24);
+    color: white;
+    padding: 1.5rem 2rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    position: relative;
+    z-index: 2;
+  }
+  .logo-container {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .logo-ams {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 1.4rem;
+    letter-spacing: 0.05em;
+    color: var(--primary);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25), inset 0 0 0 3px var(--secondary);
+    flex-shrink: 0;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .logo-ams span {
+    background: linear-gradient(135deg, var(--primary), #0f4d24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header h1 { font-size: 1.6rem; font-weight: 700; }
+  .subtitle { font-size: 0.95rem; opacity: 0.9; margin-top: 4px; }
+  .container {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    position: relative;
+    z-index: 1;
+  }
+  .card {
+    background: rgba(255,255,255,0.96);
+    border-radius: 14px;
+    padding: 1.8rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+    border: 1px solid var(--border);
+  }
+  .card h2 {
+    font-size: 1.25rem;
+    color: var(--primary);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--secondary);
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+  .form-group label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 0.4rem;
+    color: #333;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: all 0.2s;
+    background: white;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(30,107,58,0.12);
+  }
+  .exercice-item {
+    background: #f9fbf9;
+    border: 1.5px solid #e0e8e0;
+    border-radius: 10px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+  .exercice-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.8rem;
+  }
+  .exercice-num {
+    background: var(--primary);
+    color: white;
+    font-weight: 700;
+    padding: 0.3rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  .btn-remove {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  .btn-remove:hover { background: #a51c1c; }
+  .exercice-item textarea {
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    margin-bottom: 0.6rem;
+    padding: 0.7rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.95rem;
+  }
+  .exercice-item input[type="text"] {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    margin-bottom: 0.5rem;
+  }
+  .btn {
+    padding: 0.8rem 1.5rem;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-add {
+    background: var(--secondary);
+    color: var(--dark);
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+  .btn-add:hover { background: #e0b020; transform: translateY(-1px); }
+  .actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: #0f4d24; transform: translateY(-2px); }
+  .btn-success { background: #2a9d8f; color: white; }
+  .btn-success:hover { background: #21867a; transform: translateY(-2px); }
+  .btn-danger { background: var(--accent); color: white; }
+  .btn-danger:hover { background: #a51c1c; transform: translateY(-2px); }
+  .btn-info { background: #3b82f6; color: white; }
+  .btn-info:hover { background: #2563eb; transform: translateY(-2px); }
+  .btn-warning { background: #f59e0b; color: white; }
+  .btn-warning:hover { background: #d97706; transform: translateY(-2px); }
+
+  .biblio-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .biblio-tab {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: white;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: 0.2s;
+    font-family: inherit;
+  }
+  .biblio-tab.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .biblio-tab:hover:not(.active) { background: #eef5ee; }
+  .biblio-list {
+    display: grid;
+    gap: 0.6rem;
+    max-height: 420px;
+    overflow-y: auto;
+    padding-right: 0.3rem;
+  }
+  .biblio-item {
+    background: #f9fbf9;
+    border: 1.5px solid #e0e8e0;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    transition: 0.2s;
+  }
+  .biblio-item:hover { border-color: var(--primary); background: #f0f8f0; }
+  .biblio-item-info { flex: 1; min-width: 0; }
+  .biblio-item-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--primary);
+    margin-bottom: 0.2rem;
+  }
+  .biblio-item-desc {
+    font-size: 0.8rem;
+    color: #666;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .biblio-item-badge {
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    background: var(--secondary);
+    color: var(--dark);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .biblio-item-badge.pc { background: #cfe8ff; color: #0b4a7a; }
+  .biblio-item-badge.svt { background: #d8f0d8; color: #1e6b3a; }
+  .biblio-item-badge.fr { background: #ffe0e0; color: #8a1c1c; }
+  .btn-use {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: 0.2s;
+    font-family: inherit;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-use:hover { background: #0f4d24; }
+  .btn-use.secondary {
+    background: var(--secondary);
+    color: var(--dark);
+  }
+  .btn-use.secondary:hover { background: #e0b020; }
+  .btn-use.danger { background: var(--accent); }
+  .btn-use.danger:hover { background: #a51c1c; }
+
+  .annales-example {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .annales-example .biblio-item-desc {
+    white-space: pre-wrap;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    margin-top: 0.5rem;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .annales-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+    flex-wrap: wrap;
+  }
+
+  /* ===== ZONE FICHIERS ===== */
+  .file-zone {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+  .file-box {
+    background: #f9fbf9;
+    border: 2px dashed #b9cfb9;
+    border-radius: 10px;
+    padding: 1.2rem;
+    text-align: center;
+    transition: 0.2s;
+    cursor: pointer;
+  }
+  .file-box:hover {
+    border-color: var(--primary);
+    background: #f0f8f0;
+  }
+  .file-box.dragover {
+    border-color: var(--primary);
+    background: #e6f2e6;
+    transform: scale(1.02);
+  }
+  .file-icon {
+    font-size: 2rem;
+    margin-bottom: 0.4rem;
+  }
+  .file-title {
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.3rem;
+    font-size: 0.95rem;
+  }
+  .file-desc {
+    font-size: 0.8rem;
+    color: #666;
+    line-height: 1.4;
+  }
+  .file-input { display: none; }
+
+  .file-info {
+    margin-top: 1rem;
+    padding: 0.8rem 1rem;
+    background: #eef5ee;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #333;
+    display: none;
+  }
+  .file-info.active { display: block; }
+  .file-info strong { color: var(--primary); }
+
+  /* ===== RESSOURCES JOINTS (images, PDF, etc.) ===== */
+  .medias-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .media-item {
+    background: #f9fbf9;
+    border: 1.5px solid #e0e8e0;
+    border-radius: 10px;
+    padding: 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: 0.2s;
+  }
+  .media-item:hover { border-color: var(--primary); }
+  .media-thumb {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #eef5ee;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: #666;
+    overflow: hidden;
+  }
+  .media-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .media-thumb iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 6px;
+  }
+  .media-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .media-name {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .media-size {
+    font-size: 0.75rem;
+    color: #888;
+  }
+  .media-actions {
+    display: flex;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+  .media-btn {
+    flex: 1;
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+    font-family: inherit;
+    text-align: center;
+  }
+  .media-btn:hover { background: #0f4d24; }
+  .media-btn.danger { background: var(--accent); }
+  .media-btn.danger:hover { background: #a51c1c; }
+  .media-btn.info { background: #3b82f6; }
+  .media-btn.info:hover { background: #2563eb; }
+
+  .empty-medias {
+    text-align: center;
+    padding: 1.5rem;
+    color: #888;
+    font-style: italic;
+    font-size: 0.9rem;
+    background: #f9fbf9;
+    border-radius: 10px;
+    border: 1.5px dashed #d0d8d0;
+  }
+
+  /* Modal prévisualisation */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 1rem;
+  }
+  .modal.active { display: flex; }
+  .modal-content {
+    background: white;
+    border-radius: 12px;
+    max-width: 90vw;
+    max-height: 90vh;
+    overflow: auto;
+    padding: 1rem;
+    position: relative;
+  }
+  .modal-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: 700;
+    z-index: 1;
+  }
+  .modal-content img {
+    max-width: 100%;
+    max-height: 85vh;
+    display: block;
+    margin: 0 auto;
+  }
+  .modal-content iframe {
+    width: 80vw;
+    height: 85vh;
+    border: none;
+    display: block;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: var(--primary);
+    color: white;
+    padding: 0.9rem 1.5rem;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    z-index: 3000;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 90%;
+    text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--accent); }
+  .toast.success { background: #2a9d8f; }
+
+  .apercu {
+    background: white;
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 2rem;
+    min-height: 200px;
+    font-family: 'Times New Roman', serif;
+    line-height: 1.6;
+    position: relative;
+    overflow: hidden;
+  }
+  .apercu::before {
+    content: "ERAOUSAM";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(3rem, 10vw, 7rem);
+    font-weight: 900;
+    color: rgba(30, 107, 58, 0.07);
+    transform: rotate(-35deg);
+    pointer-events: none;
+    z-index: 0;
+    white-space: nowrap;
+    letter-spacing: 0.15em;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .apercu > * { position: relative; z-index: 1; }
+  .apercu .fiche-header {
+    text-align: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .apercu .fiche-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 1.1rem;
+    color: var(--primary);
+    box-shadow: inset 0 0 0 2px var(--secondary);
+    margin-bottom: 0.5rem;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .apercu .fiche-header h2 { font-size: 1.3rem; margin-bottom: 0.4rem; color: #000; }
+  .apercu .fiche-header p { font-size: 0.95rem; color: #333; margin: 2px 0; }
+  .apercu .fiche-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #ccc;
+    border-top: 1px solid #ccc;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .apercu .fiche-exo { margin-bottom: 1.5rem; page-break-inside: avoid; }
+  .apercu .fiche-exo h3 { font-size: 1.05rem; margin-bottom: 0.5rem; color: #000; }
+  .apercu .fiche-exo p { white-space: pre-wrap; font-size: 0.98rem; color: #222; }
+  .apercu .fiche-exo .enonce {
+    padding-left: 0.8rem;
+    border-left: 3px solid var(--primary);
+    margin-top: 0.4rem;
+  }
+  .apercu .fiche-exo img {
+    max-width: 100%;
+    height: auto;
+    margin-top: 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+  }
+
+  .footer {
+    text-align: center;
+    padding: 1.5rem;
+    color: #666;
+    font-size: 0.9rem;
+    position: relative;
+    z-index: 1;
+  }
+  .sources-box {
+    margin-top: 1rem;
+    padding: 0.8rem;
+    background: #f0f8f0;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #555;
+  }
+  .sources-box a { color: var(--primary); font-weight: 600; }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 1.15rem; }
+    .subtitle { font-size: 0.8rem; }
+    .logo-ams { width: 55px; height: 55px; font-size: 1.1rem; }
+    .card { padding: 1.2rem; }
+    .actions { flex-direction: column; }
+    .btn { width: 100%; }
+    .biblio-item { flex-direction: column; align-items: stretch; }
+    .btn-use { width: 100%; text-align: center; }
+    .file-zone { grid-template-columns: 1fr; }
+    .medias-list { grid-template-columns: 1fr 1fr; }
+  }
+  @media print {
+    body { background: white; }
+    .watermark { display: none; }
+    .header, .card:not(#apercu-section), .actions, .footer, #apercu-section h2 {
+      display: none !important;
+    }
+    .container { margin: 0; padding: 0; max-width: 100%; }
+    #apercu-section { box-shadow: none; border: none; padding: 0; margin: 0; }
+    .apercu { border: none; padding: 1rem; background: white; position: relative; }
+    .apercu::before {
+      content: "ERAOUSAM";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6rem;
+      font-weight: 900;
+      color: rgba(30, 107, 58, 0.10);
+      transform: rotate(-35deg);
+      pointer-events: none;
+      z-index: 0;
+      white-space: nowrap;
+      letter-spacing: 0.15em;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .apercu .fiche-header { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div class="watermark" aria-hidden="true">ERAOUSAM</div>
+
+<header class="header">
+  <div class="logo-container">
+    <div class="logo-ams"><span>AMS</span></div>
+    <div>
+      <h1>Générateur de Fiches d'Exercices</h1>
+      <p class="subtitle">Mathématiques • Physique-Chimie • SVT • Français — Niveau BFEM (3ème) — Sénégal</p>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ===== GESTION DES FICHIERS ===== -->
+  <section class="card">
+    <h2>💾 Gestion des fichiers (Télécharger / Importer / Modifier)</h2>
+    <p style="font-size:0.9rem;color:#666;margin-bottom:1rem;">
+      Enregistrez votre fiche sur votre ordinateur, rechargez-la plus tard pour la modifier, ou importez n'importe quel fichier.
+    </p>
+
+    <div class="file-zone">
+      <div class="file-box" id="box-export-json">
+        <div class="file-icon">💾</div>
+        <div class="file-title">Exporter en JSON</div>
+        <div class="file-desc">
+          Télécharge un fichier <strong>.json</strong> contenant toute la fiche (config + exercices + médias).
+          Rechargeable plus tard.
+        </div>
+      </div>
+
+      <div class="file-box" id="box-import-json">
+        <div class="file-icon">📂</div>
+        <div class="file-title">Importer un JSON</div>
+        <div class="file-desc">
+          Cliquez ou <strong>glissez-déposez</strong> un fichier <strong>.json</strong> exporté précédemment.
+        </div>
+        <input type="file" id="file-json" class="file-input" accept=".json,application/json">
+      </div>
+
+      <div class="file-box" id="box-export-txt">
+        <div class="file-icon">📄</div>
+        <div class="file-title">Exporter en TXT</div>
+        <div class="file-desc">
+          Télécharge un fichier <strong>.txt</strong> lisible (fiche formatée en texte brut).
+        </div>
+      </div>
+
+      <div class="file-box" id="box-import-txt">
+        <div class="file-icon">📝</div>
+        <div class="file-title">Importer un TXT</div>
+        <div class="file-desc">
+          Cliquez ou <strong>glissez-déposez</strong> un fichier <strong>.txt</strong> structuré.
+        </div>
+        <input type="file" id="file-txt" class="file-input" accept=".txt,text/plain">
+      </div>
+    </div>
+
+    <div class="file-info" id="file-info">
+      <strong>Dernier fichier :</strong> <span id="file-info-text">—</span>
+    </div>
+  </section>
+
+  <!-- ===== RESSOURCES JOINTES (IMAGES, PDF, ETC.) ===== -->
+  <section class="card">
+    <h2>🖼️ Ressources jointes (images, photos, PDF, documents...)</h2>
+    <p style="font-size:0.9rem;color:#666;margin-bottom:1rem;">
+      Ajoutez n'importe quel fichier (image, photo, PDF, document, audio, vidéo...) à votre fiche.
+      Vous pourrez les prévisualiser, les télécharger ou les joindre à un exercice.
+    </p>
+
+    <div class="file-zone">
+      <div class="file-box" id="box-add-media">
+        <div class="file-icon">📎</div>
+        <div class="file-title">Ajouter un fichier</div>
+        <div class="file-desc">
+          Cliquez ou <strong>glissez-déposez</strong> n'importe quel fichier<br>
+          (image, photo, PDF, Word, audio, vidéo...)
+        </div>
+        <input type="file" id="file-media" class="file-input" multiple>
+      </div>
+
+      <div class="file-box" id="box-add-media-camera">
+        <div class="file-icon">📷</div>
+        <div class="file-title">Prendre une photo</div>
+        <div class="file-desc">
+          Utilisez la caméra de votre appareil pour capturer une image<br>
+          et l'ajouter comme ressource.
+        </div>
+        <input type="file" id="file-camera" class="file-input" accept="image/*" capture="environment">
+      </div>
+    </div>
+
+    <div id="medias-container">
+      <div class="empty-medias" id="empty-medias">
+        Aucune ressource jointe pour l'instant. Ajoutez une image, un PDF ou un document.
+      </div>
+      <div class="medias-list" id="medias-list"></div>
+    </div>
+  </section>
+
+  <!-- ===== ANNALES BFEM ===== -->
+  <section class="card">
+    <h2>📖 Annales BFEM (2000-2025)</h2>
+    <p style="font-size:0.9rem;color:#666;margin-bottom:1rem;">
+      Consultez des exemples réels de sujets par matière et accédez aux sources originales pour les séries complètes.
+    </p>
+    <div class="biblio-tabs" id="annales-tabs">
+      <button class="biblio-tab active" data-mat="maths">📐 Mathématiques</button>
+      <button class="biblio-tab" data-mat="pc">⚗️ Physique-Chimie</button>
+      <button class="biblio-tab" data-mat="svt">🧬 SVT</button>
+      <button class="biblio-tab" data-mat="francais">📝 Français</button>
+    </div>
+    <div id="annales-content" class="biblio-list"></div>
+    <div class="sources-box">
+      <strong>Sources complètes :</strong>
+      <a href="https://allosujets.com" target="_blank">AlloSujets</a> (toutes matières, 1990-2026) ·
+      <a href="https://samacours.com/annales-bfem-physique-chimie" target="_blank">Sama Cours</a> (PC, 2005-2025) ·
+      <a href="https://github.com/Zalint/bfem" target="_blank">GitHub Annales BFEM</a> (Maths/PC/SVT, 1998-2022)
+    </div>
+  </section>
+
+  <!-- ===== BIBLIOTHÈQUE BFEM ===== -->
+  <section class="card">
+    <h2>📚 Bibliothèque d'exercices BFEM</h2>
+    <p style="font-size:0.9rem;color:#666;margin-bottom:1rem;">
+      Cliquez sur « Utiliser » pour ajouter un exercice type BFEM dans votre fiche. Vous pourrez ensuite le modifier.
+    </p>
+    <div class="biblio-tabs" id="biblio-tabs">
+      <button class="biblio-tab active" data-cat="maths">📐 Mathématiques</button>
+      <button class="biblio-tab" data-cat="pc">⚗️ Physique-Chimie</button>
+    </div>
+    <div id="biblio-list" class="biblio-list"></div>
+  </section>
+
+  <!-- ===== CONFIGURATION ===== -->
+  <section class="card">
+    <h2>⚙️ Configuration de la fiche</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="etablissement">Établissement</label>
+        <input type="text" id="etablissement" placeholder="Ex : Lycée Blaise Diagne">
+      </div>
+      <div class="form-group">
+        <label for="professeur">Professeur</label>
+        <input type="text" id="professeur" placeholder="Ex : M. Diallo">
+      </div>
+      <div class="form-group">
+        <label for="classe">Classe</label>
+        <select id="classe">
+          <option value="3ème">3ème</option>
+          <option value="3ème A">3ème A</option>
+          <option value="3ème B">3ème B</option>
+          <option value="3ème C">3ème C</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="matiere">Matière</label>
+        <select id="matiere">
+          <option value="Mathématiques">Mathématiques</option>
+          <option value="Physique-Chimie">Physique-Chimie</option>
+          <option value="SVT">SVT</option>
+          <option value="Français">Français</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="theme">Thème / Chapitre</label>
+        <input type="text" id="theme" placeholder="Ex : Théorème de Thalès">
+      </div>
+      <div class="form-group">
+        <label for="duree">Durée</label>
+        <select id="duree">
+          <option value="1 h">1 h</option>
+          <option value="2 h" selected>2 h</option>
+          <option value="3 h">3 h</option>
+          <option value="4 h">4 h</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EXERCICES ===== -->
+  <section class="card">
+    <h2>📝 Exercices de la fiche</h2>
+    <div id="exercices-container"></div>
+    <button class="btn btn-add" id="btn-add-exercice">➕ Ajouter un exercice vide</button>
+  </section>
+
+  <!-- ===== ACTIONS ===== -->
+  <section class="actions">
+    <button class="btn btn-primary" id="btn-generer">👁️ Aperçu de la fiche</button>
+    <button class="btn btn-success" id="btn-imprimer">🖨️ Imprimer / PDF</button>
+    <button class="btn btn-danger" id="btn-reset">🗑️ Réinitialiser</button>
+  </section>
+
+  <!-- ===== APERÇU ===== -->
+  <section class="card" id="apercu-section">
+    <h2>👁️ Aperçu</h2>
+    <div id="apercu" class="apercu"></div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p>© <span id="annee"></span> — Générateur de fiches BFEM 3ème | <strong>AMS</strong> — Sénégal</p>
+</footer>
+
+<!-- MODAL DE PRÉVISUALISATION -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <button class="modal-close" id="modal-close">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   DONNÉES
+   ============================================================ */
+const BIBLIO_BFEM = {
+  maths: [
+    { titre: "Racines carrées — Simplification", enonce: "Écris sous la forme a√b où a et b sont des entiers, b étant le plus petit possible :\nA = √32 − 4√18 + 3√50 − √9\n\nPuis donne un encadrement à l'unité près de A." },
+    { titre: "Équation produit / inéquation", enonce: "Résous dans ℝ l'inéquation suivante :\n(3 − x)(2x + 3) > 0\n\nDonne l'ensemble des solutions sous forme d'intervalle." },
+    { titre: "Application affine", enonce: "Détermine l'expression littérale de l'application affine g telle que :\ng(1/2) = 2 et g(1) = 1." },
+    { titre: "Théorème de Thalès", enonce: "Soit ABC un triangle. M est un point de [AB] et N un point de [AC] tels que (MN) // (BC).\nOn donne AM = 3 cm, AB = 7,5 cm et MN = 4 cm.\nCalcule la longueur BC." },
+    { titre: "Théorème de Pythagore", enonce: "Soit POU un triangle rectangle en U tel que PU = 8 cm et OU = 8 cm.\nCalcule la longueur PO, puis donne le résultat sous la forme a√2." },
+    { titre: "Angles inscrits", enonce: "ABC est un triangle inscrit dans un cercle de centre O tel que l'angle OAC = 55°.\nQuelle est la mesure de l'angle ABC ?" },
+    { titre: "Statistiques — Médiane", enonce: "On considère la série statistique de notes suivante :\n17 ; 9 ; 11 ; 6 ; 13 ; 18 ; 13 ; 15 ; 14 ; 13\n\nQuelle est la note médiane de cette série ?" },
+    { titre: "Géométrie dans l'espace — Cône", enonce: "Calcule l'aire latérale en cm² d'un cône de révolution de rayon de base r = 2√2 cm et de génératrice g = √18 cm." },
+    { titre: "Vecteurs", enonce: "Soit U = GA − EM − GF + EF + AM.\nQuel est le vecteur égal à U ?" },
+    { titre: "Système d'équations", enonce: "Quelles sont les valeurs de x et y pour que le couple (2 ; −1) soit solution du système :\n2x − y − 1 = 0\n−x + 2y − 4 = 0" }
+  ],
+  pc: [
+    { titre: "Propriétés chimiques des métaux — Rouille", enonce: "Cite quatre moyens de protéger un objet en fer contre la rouille, en donnant un exemple d'objet pour chacun." },
+    { titre: "Action de l'acide chlorhydrique sur le zinc", enonce: "On introduit 1,00 g d'un mélange de zinc et de cuivre dans de l'acide chlorhydrique dilué en excès. Il se dégage 120 mL de dihydrogène.\n1. Écris l'équation de la réaction.\n2. Calcule la masse de zinc dans le mélange.\n3. Déduis-en le pourcentage de cuivre." },
+    { titre: "Combustion du butane", enonce: "Le butane a pour formule C₄H₁₀.\n1. À quelle famille d'hydrocarbures appartient-il ?\n2. Écris l'équation bilan de sa combustion complète dans le dioxygène.\n3. Calcule le volume de dioxygène nécessaire pour brûler 1 mol de butane (Vm = 24 L/mol)." },
+    { titre: "Loi de Joule — Résistance chauffante", enonce: "Une résistance chauffante est parcourue par un courant I. On mesure la tension U à ses bornes :\nI = 0,5 A ; U = 16 V\nI = 1,1 A ; U = 35 V\nI = 1,5 A ; U = 48 V\nI = 2 A ; U = 64 V\n1. Montre que la caractéristique U = f(I) est une droite passant par l'origine.\n2. Calcule la résistance R.\n3. Calcule la puissance dissipée par effet Joule pour I = 0,5 A." },
+    { titre: "Dosage acide-base", enonce: "On dose une solution d'acide chlorhydrique (H⁺ + Cl⁻) de volume VA = 20 mL par une solution d'hydroxyde de sodium (Na⁺ + OH⁻) de concentration CB = 0,5 mol/L.\nÀ l'équivalence, le volume de base versé est VBE = 10 mL.\n1. Écris l'équation de la réaction de dosage.\n2. Calcule la concentration CA de la solution d'acide." },
+    { titre: "Lentilles minces — Œil presbyte", enonce: "Un œil presbyte est corrigé par le port de lunettes à lentilles convergentes.\n1. Une lentille convergente donne d'un objet placé entre le foyer-objet et le centre optique une image :\na) réelle et renversée  b) virtuelle et droite  c) rejetée à l'infini\n2. Une lentille divergente de vergence −25 dioptries a pour distance focale :\na) −0,04 cm  b) −0,04 m  c) 4 cm" },
+    { titre: "Énergie et rendement", enonce: "Un appareil électrique porte les indications : 220 V ; 1500 W.\n1. Que signifient ces deux indications ?\n2. Calcule l'énergie consommée en kWh si l'appareil fonctionne 2 heures par jour pendant 30 jours." },
+    { titre: "Hydrocarbures — Familles", enonce: "1. Recopie et complète : l'éthylène de formule ........ appartient à la famille des ........ ; la formule générale de cette famille est ........\n2. La combustion complète d'un hydrocarbure produit du monoxyde de carbone. Vrai ou faux ? Justifie." }
+  ]
+};
+
+const ANNALES_BFEM = {
+  maths: {
+    lien: "https://allosujets.com/sujets-examens-senegal/bfem/mathematiques",
+    exemple: {
+      titre: "BFEM 2025 — Mathématiques (1er groupe)",
+      enonce: "Exercice 1 : QCM (6 points)\nChaque bonne réponse = 0,75 pt.\nsin(RUS) = 3/6 = 0,5 ⇒ angle de 30°\nL'ensemble des solutions de (3x−2)(x−4) ≤ 0 : [2/3 ; 4]\n\nExercice 2 : Statistiques (6 points)\nClasses de 500 à partir de 8000...\n\nProblème (8 points) : Cône de révolution\nGénératrice g = √(12² + 3,5²) = 12,5 cm\nVolume V = (1/3)πr²h ≈ 154 cm³"
+    }
+  },
+  pc: {
+    lien: "https://samacours.com/annales-bfem-physique-chimie",
+    exemple: {
+      titre: "BFEM 2025 — Physique-Chimie",
+      enonce: "Un chimiste prélève 1,00 g d'un alliage (zinc + cuivre) et le plonge dans un excès d'acide chlorhydrique.\n1. Écris l'équation de la réaction.\n2. Calcule la masse de zinc et le pourcentage de cuivre.\n\nUn groupe d'élèves mesure U et I pour une résistance chauffante :\n(0,5 A ; 16 V), (1,1 A ; 35 V), (1,5 A ; 48 V), (2 A ; 64 V)\n1. Montre que U = f(I) est une droite passant par l'origine.\n2. Calcule R.\n3. Calcule la puissance dissipée par effet Joule pour I = 0,5 A."
+    }
+  },
+  svt: {
+    lien: "https://allosujets.com/sujets-examens-senegal/bfem/sciences-de-la-vie-et-de-la-terre",
+    exemple: {
+      titre: "BFEM 2025 — SVT (1er groupe)",
+      enonce: "Exercice 1 : Maîtrise des connaissances (5 points)\nA. Relève l'intrus dans chaque série.\nB. Complète les phrases :\n- Les bronches sont des ramifications de la trachée artère.\n- La respiration et la fermentation sont des phénomènes...\n- La schistosité et la foliation sont des caractéristiques des roches...\n\nExercice 2 : Compétences méthodologiques (8 points)\nÀ la naissance, les deux enfants possèdent les quatre types d'anticorps...\nAnalyse la disparition des anticorps anti-VIH chez l'enfant 1 et la réapparition chez l'enfant 2."
+    }
+  },
+  francais: {
+    lien: "https://allosujets.com/sujets-examens-senegal/bfem/francais",
+    exemple: {
+      titre: "BFEM 2025 — Français (texte suivi de questions)",
+      enonce: "Texte : L'hivernage en ville (d'après Mamadou Samb, De pulpe et d'orange, Mintou)\n\nI. COMPRÉHENSION (4 pts)\n1. À quoi est comparé le quartier dans le texte ?\n2. Relève deux expressions qui montrent l'insalubrité.\n3. Qu'est-ce qui rendait les nuits infernales ?\n\nII. VOCABULAIRE (4 pts)\n4. Trouve un synonyme de « s'ébattaient ».\n5. Trouve l'antonyme de « redoutée ».\n6. Complète le tableau de comparaison : « Des rues étroites qui se croisaient comme des serpents. »\n\nIII. GRAMMAIRE (12 pts)\n7. Nature et fonction des mots soulignés.\n8. Analyse logique de la phrase..."
+    }
+  }
+};
+
+/* ============================================================
+   ÉTAT & UTILITAIRES
+   ============================================================ */
+const exercicesContainer = document.getElementById('exercices-container');
+const biblioList = document.getElementById('biblio-list');
+const annalesContent = document.getElementById('annales-content');
+const mediasList = document.getElementById('medias-list');
+const emptyMedias = document.getElementById('empty-medias');
+let exercices = [];
+let medias = []; // { id, name, type, size, data (base64), url }
+let catActive = 'maths';
+
+document.getElementById('annee').textContent = new Date().getFullYear();
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' o';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' Ko';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' Mo';
+}
+
+function showToast(msg, type = '') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast ' + type;
+  toast.classList.add('show');
+  clearTimeout(window._toastTimeout);
+  window._toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+function setFileInfo(msg) {
+  const box = document.getElementById('file-info');
+  document.getElementById('file-info-text').textContent = msg;
+  box.classList.add('active');
+}
+
+/* ============================================================
+   GESTION DES MÉDIAS (images, PDF, etc.)
+   ============================================================ */
+function ajouterMedia(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const id = Date.now() + Math.random();
+      const media = {
+        id,
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        size: file.size,
+        data: e.target.result // dataURL
+      };
+      medias.push(media);
+      renderMedias();
+      resolve(media);
+    };
+    reader.onerror = () => reject(new Error('Erreur de lecture'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function supprimerMedia(id) {
+  medias = medias.filter(m => m.id !== id);
+  renderMedias();
+}
+
+function renderMedias() {
+  mediasList.innerHTML = '';
+  if (medias.length === 0) {
+    emptyMedias.style.display = 'block';
+    return;
+  }
+  emptyMedias.style.display = 'none';
+
+  medias.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'media-item';
+
+    let thumbHtml = '';
+    if (m.type.startsWith('image/')) {
+      thumbHtml = `<img src="${m.data}" alt="${escapeHtml(m.name)}">`;
+    } else if (m.type === 'application/pdf') {
+      thumbHtml = `<iframe src="${m.data}" title="${escapeHtml(m.name)}"></iframe>`;
+    } else {
+      const icon = getFileIcon(m.type);
+      thumbHtml = `<span>${icon}</span>`;
+    }
+
+    div.innerHTML = `
+      <div class="media-thumb">${thumbHtml}</div>
+      <div class="media-info">
+        <div class="media-name" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</div>
+        <div class="media-size">${formatSize(m.size)} • ${escapeHtml(m.type || 'fichier')}</div>
+      </div>
+      <div class="media-actions">
+        <button class="media-btn info" data-action="preview" data-id="${m.id}">👁️ Voir</button>
+        <button class="media-btn" data-action="download" data-id="${m.id}">⬇️</button>
+        <button class="media-btn danger" data-action="delete" data-id="${m.id}">🗑️</button>
+      </div>
+    `;
+    mediasList.appendChild(div);
+  });
+
+  mediasList.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = Number(btn.dataset.id);
+      const action = btn.dataset.action;
+      const m = medias.find(x => x.id === id);
+      if (!m) return;
+      if (action === 'preview') previewMedia(m);
+      else if (action === 'download') downloadMedia(m);
+      else if (action === 'delete') {
+        if (confirm(`Supprimer "${m.name}" ?`)) supprimerMedia(id);
+      }
+    });
+  });
+}
+
+function getFileIcon(type) {
+  if (type.startsWith('audio/')) return '🎵';
+  if (type.startsWith('video/')) return '🎬';
+  if (type.includes('word')) return '📘';
+  if (type.includes('excel') || type.includes('spreadsheet')) return '📊';
+  if (type.includes('powerpoint') || type.includes('presentation')) return '📽️';
+  if (type.includes('zip') || type.includes('rar')) return '🗜️';
+  return '📄';
+}
+
+function previewMedia(m) {
+  const modal = document.getElementById('modal');
+  const body = document.getElementById('modal-body');
+  body.innerHTML = '';
+
+  if (m.type.startsWith('image/')) {
+    const img = document.createElement('img');
+    img.src = m.data;
+    body.appendChild(img);
+  } else if (m.type === 'application/pdf') {
+    const iframe = document.createElement('iframe');
+    iframe.src = m.data;
+    body.appendChild(iframe);
+  } else if (m.type.startsWith('audio/')) {
+    const audio = document.createElement('audio');
+    audio.src = m.data;
+    audio.controls = true;
+    audio.style.width = '100%';
+    body.appendChild(audio);
+  } else if (m.type.startsWith('video/')) {
+    const video = document.createElement('video');
+    video.src = m.data;
+    video.controls = true;
+    video.style.maxWidth = '100%';
+    body.appendChild(video);
+  } else if (m.type.startsWith('text/') || m.name.endsWith('.txt') || m.name.endsWith('.json') || m.name.endsWith('.csv')) {
+    // Lire le contenu texte
+    fetch(m.data)
+      .then(r => r.text())
+      .then(text => {
+        const pre = document.createElement('pre');
+        pre.style.whiteSpace = 'pre-wrap';
+        pre.style.maxWidth = '80vw';
+        pre.style.padding = '1rem';
+        pre.style.background = '#f9fbf9';
+        pre.style.borderRadius = '8px';
+        pre.style.fontSize = '0.85rem';
+        pre.textContent = text.slice(0, 50000);
+        body.appendChild(pre);
+      })
+      .catch(() => {
+        body.innerHTML = `<p style="padding:2rem;text-align:center;">Prévisualisation non disponible pour ce type de fichier.</p>`;
+      });
+  } else {
+    body.innerHTML = `
+      <div style="padding:2rem;text-align:center;">
+        <div style="font-size:3rem;margin-bottom:1rem;">${getFileIcon(m.type)}</div>
+        <p><strong>${escapeHtml(m.name)}</strong></p>
+        <p style="color:#666;font-size:0.85rem;margin-top:0.5rem;">Ce type de fichier ne peut pas être prévisualisé.<br>Téléchargez-le pour l'ouvrir.</p>
+      </div>
+    `;
+  }
+
+  modal.classList.add('active');
+}
+
+function downloadMedia(m) {
+  const a = document.createElement('a');
+  a.href = m.data;
+  a.download = m.name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast(`⬇️ ${m.name} téléchargé`, 'success');
+}
+
+document.getElementById('modal-close').addEventListener('click', () => {
+  document.getElementById('modal').classList.remove('active');
+});
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('active');
+});
+
+/* Gestion ajout de médias */
+document.getElementById('box-add-media').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'INPUT') document.getElementById('file-media').click();
+});
+document.getElementById('file-media').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  for (const file of files) {
+    try {
+      await ajouterMedia(file);
+    } catch (err) {
+      showToast('❌ ' + file.name + ' : ' + err.message, 'error');
+    }
+  }
+  showToast(`✅ ${files.length} fichier(s) ajouté(s)`, 'success');
+  e.target.value = '';
+});
+
+document.getElementById('box-add-media-camera').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'INPUT') document.getElementById('file-camera').click();
+});
+document.getElementById('file-camera').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    await ajouterMedia(file);
+    showToast(`📷 Photo ajoutée`, 'success');
+  } catch (err) {
+    showToast('❌ ' + err.message, 'error');
+  }
+  e.target.value = '';
+});
+
+/* Drag & drop sur la zone d'ajout */
+const boxAddMedia = document.getElementById('box-add-media');
+['dragover', 'dragenter'].forEach(ev => {
+  boxAddMedia.addEventListener(ev, (e) => {
+    e.preventDefault();
+    boxAddMedia.classList.add('dragover');
+  });
+});
+['dragleave', 'drop'].forEach(ev => {
+  boxAddMedia.addEventListener(ev, (e) => {
+    e.preventDefault();
+    boxAddMedia.classList.remove('dragover');
+  });
+});
+boxAddMedia.addEventListener('drop', async (e) => {
+  const files = Array.from(e.dataTransfer.files);
+  if (!files.length) return;
+  for (const file of files) {
+    try {
+      await ajouterMedia(file);
+    } catch (err) {
+      showToast('❌ ' + file.name + ' : ' + err.message, 'error');
+    }
+  }
+  showToast(`✅ ${files.length} fichier(s) ajouté(s)`, 'success');
+});
+
+/* ============================================================
+   BIBLIOTHÈQUE
+   ============================================================ */
+function renderBiblio() {
+  const items = BIBLIO_BFEM[catActive] || [];
+  biblioList.innerHTML = items.map((item, idx) => `
+    <div class="biblio-item">
+      <div class="biblio-item-info">
+        <div class="biblio-item-title">${escapeHtml(item.titre)}</div>
+        <div class="biblio-item-desc">${escapeHtml(item.enonce.replace(/\n/g, ' ').slice(0, 90))}…</div>
+      </div>
+      <span class="biblio-item-badge ${catActive === 'pc' ? 'pc' : ''}">${catActive === 'maths' ? 'Maths' : 'P-C'}</span>
+      <button class="btn-use" data-cat="${catActive}" data-idx="${idx}">Utiliser</button>
+    </div>
+  `).join('');
+
+  biblioList.querySelectorAll('.btn-use').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat;
+      const idx = Number(btn.dataset.idx);
+      const item = BIBLIO_BFEM[cat][idx];
+      ajouterExercice(item.titre, item.enonce);
+      btn.textContent = '✓ Ajouté';
+      btn.style.background = '#2a9d8f';
+      setTimeout(() => {
+        btn.textContent = 'Utiliser';
+        btn.style.background = '';
+      }, 1200);
+    });
+  });
+}
+
+document.querySelectorAll('#biblio-tabs .biblio-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#biblio-tabs .biblio-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    catActive = tab.dataset.cat;
+    renderBiblio();
+  });
+});
+
+/* ============================================================
+   ANNALES
+   ============================================================ */
+function renderAnnales(mat) {
+  const data = ANNALES_BFEM[mat];
+  if (!data) return;
+  const badgeClass = mat === 'pc' ? 'pc' : mat === 'svt' ? 'svt' : mat === 'francais' ? 'fr' : '';
+  const badgeLabel = mat === 'maths' ? 'Maths' : mat === 'pc' ? 'P-C' : mat === 'svt' ? 'SVT' : 'Fr';
+
+  annalesContent.innerHTML = `
+    <div class="biblio-item annales-example">
+      <div class="biblio-item-info">
+        <div class="biblio-item-title">${escapeHtml(data.exemple.titre)}</div>
+        <div class="biblio-item-desc">${escapeHtml(data.exemple.enonce)}</div>
+      </div>
+      <div class="annales-buttons">
+        <span class="biblio-item-badge ${badgeClass}" style="align-self:center;">${badgeLabel}</span>
+        <button class="btn-use" id="btn-annale-utiliser" data-mat="${mat}">📋 Utiliser cet exemple</button>
+        <a href="${data.lien}" target="_blank" class="btn-use secondary">🔗 Voir tous les sujets</a>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-annale-utiliser').addEventListener('click', () => {
+    const ex = ANNALES_BFEM[mat].exemple;
+    ajouterExercice(ex.titre, ex.enonce);
+    const btn = document.getElementById('btn-annale-utiliser');
+    btn.textContent = '✓ Ajouté à la fiche';
+    btn.style.background = '#2a9d8f';
+    setTimeout(() => {
+      btn.textContent = '📋 Utiliser cet exemple';
+      btn.style.background = '';
+    }, 1500);
+  });
+}
+
+document.querySelectorAll('#annales-tabs .biblio-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#annales-tabs .biblio-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    renderAnnales(tab.dataset.mat);
+  });
+});
+
+/* ============================================================
+   EXERCICES
+   ============================================================ */
+function ajouterExercice(texte = '', enonce = '') {
+  const id = Date.now() + Math.random();
+  exercices.push({ id, texte, enonce });
+  renderExercices();
+}
+
+function supprimerExercice(id) {
+  exercices = exercices.filter(e => e.id !== id);
+  renderExercices();
+}
+
+function renderExercices() {
+  exercicesContainer.innerHTML = '';
+  exercices.forEach((ex, index) => {
+    const div = document.createElement('div');
+    div.className = 'exercice-item';
+    div.innerHTML = `
+      <div class="exercice-header">
+        <span class="exercice-num">Exercice ${index + 1}</span>
+        <button class="btn-remove" data-id="${ex.id}">✖ Supprimer</button>
+      </div>
+      <input type="text" placeholder="Titre / Compétence (ex : Activités numériques — Calcul dans ℝ)"
+             value="${escapeHtml(ex.texte)}" data-field="texte" data-id="${ex.id}">
+      <textarea placeholder="Énoncé de l'exercice..." data-field="enonce" data-id="${ex.id}">${escapeHtml(ex.enonce)}</textarea>
+    `;
+    exercicesContainer.appendChild(div);
+  });
+
+  exercicesContainer.querySelectorAll('.btn-remove').forEach(btn => {
+    btn.addEventListener('click', () => supprimerExercice(Number(btn.dataset.id)));
+  });
+
+  exercicesContainer.querySelectorAll('[data-field]').forEach(field => {
+    field.addEventListener('input', (e) => {
+      const id = Number(e.target.dataset.id);
+      const champ = e.target.dataset.field;
+      const ex = exercices.find(x => x.id === id);
+      if (ex) ex[champ] = e.target.value;
+    });
+  });
+}
+
+/* ============================================================
+   COLLECTE / APPLICATION DES DONNÉES
+   ============================================================ */
+function collecterFiche() {
+  return {
+    version: "2.0",
+    dateExport: new Date().toISOString(),
+    config: {
+      etablissement: document.getElementById('etablissement').value,
+      professeur: document.getElementById('professeur').value,
+      classe: document.getElementById('classe').value,
+      matiere: document.getElementById('matiere').value,
+      theme: document.getElementById('theme').value,
+      duree: document.getElementById('duree').value
+    },
+    exercices: exercices.map(ex => ({ texte: ex.texte, enonce: ex.enonce })),
+    medias: medias.map(m => ({
+      name: m.name,
+      type: m.type,
+      size: m.size,
+      data: m.data
+    }))
+  };
+}
+
+function appliquerFiche(data) {
+  if (!data || typeof data !== 'object') {
+    throw new Error('Format de fichier invalide');
+  }
+  const cfg = data.config || {};
+  document.getElementById('etablissement').value = cfg.etablissement || '';
+  document.getElementById('professeur').value = cfg.professeur || '';
+  document.getElementById('classe').value = cfg.classe || '3ème';
+  document.getElementById('matiere').value = cfg.matiere || 'Mathématiques';
+  document.getElementById('theme').value = cfg.theme || '';
+  document.getElementById('duree').value = cfg.duree || '2 h';
+
+  exercices = (data.exercices || []).map(ex => ({
+    id: Date.now() + Math.random(),
+    texte: ex.texte || '',
+    enonce: ex.enonce || ''
+  }));
+  renderExercices();
+
+  medias = (data.medias || []).map(m => ({
+    id: Date.now() + Math.random(),
+    name: m.name || 'fichier',
+    type: m.type || 'application/octet-stream',
+    size: m.size || 0,
+    data: m.data || ''
+  }));
+  renderMedias();
+
+  genererApercu();
+}
+
+/* ============================================================
+   EXPORT / IMPORT JSON
+   ============================================================ */
+function exportJSON() {
+  const data = collecterFiche();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const theme = (data.config.theme || 'fiche').replace(/[^a-z0-9-_]/gi, '_').slice(0, 40);
+  a.href = url;
+  a.download = `fiche-bfem-${theme}-${Date.now()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  setFileInfo(`Export JSON : ${a.download} (${data.exercices.length} exercice(s), ${data.medias.length} média(s))`);
+  showToast('✅ Fiche exportée en JSON', 'success');
+}
+
+function importJSONFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      appliquerFiche(data);
+      setFileInfo(`Import JSON : ${file.name}`);
+      showToast(`✅ ${file.name} importé avec succès`, 'success');
+    } catch (err) {
+      showToast('❌ Fichier JSON invalide : ' + err.message, 'error');
+    }
+  };
+  reader.onerror = () => showToast('❌ Erreur de lecture du fichier', 'error');
+  reader.readAsText(file);
+}
+
+/* ============================================================
+   EXPORT / IMPORT TXT
+   ============================================================ */
+function exportTXT() {
+  const data = collecterFiche();
+  const lines = [];
+  lines.push('=== FICHE BFEM 3ème — AMS ===');
+  lines.push('');
+  lines.push('#CONFIG');
+  lines.push('Etablissement: ' + data.config.etablissement);
+  lines.push('Professeur: ' + data.config.professeur);
+  lines.push('Classe: ' + data.config.classe);
+  lines.push('Matiere: ' + data.config.matiere);
+  lines.push('Theme: ' + data.config.theme);
+  lines.push('Duree: ' + data.config.duree);
+  lines.push('');
+  lines.push('#EXERCICES');
+  data.exercices.forEach((ex, i) => {
+    lines.push('');
+    lines.push(`--- Exercice ${i + 1} ---`);
+    lines.push('TITRE: ' + ex.texte);
+    lines.push('ENONCE:');
+    lines.push(ex.enonce);
+  });
+  if (data.medias.length) {
+    lines.push('');
+    lines.push('#MEDIAS');
+    data.medias.forEach((m, i) => {
+      lines.push(`${i + 1}. ${m.name} (${m.type}, ${formatSize(m.size)})`);
+    });
+  }
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const theme = (data.config.theme || 'fiche').replace(/[^a-z0-9-_]/gi, '_').slice(0, 40);
+  a.href = url;
+  a.download = `fiche-bfem-${theme}-${Date.now()}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  setFileInfo(`Export TXT : ${a.download}`);
+  showToast('✅ Fiche exportée en TXT', 'success');
+}
+
+function parseTXT(content) {
+  const lines = content.split(/\r?\n/);
+  const config = {};
+  const exercices = [];
+  let current = null;
+  let mode = null;
+
+  for (let line of lines) {
+    const trimmed = line.trim();
+    if (trimmed === '#CONFIG') { mode = 'config'; continue; }
+    if (trimmed === '#EXERCICES') { mode = 'exercices'; continue; }
+    if (trimmed === '#MEDIAS') { mode = 'medias'; continue; }
+
+    if (mode === 'config') {
+      const m = trimmed.match(/^(\w+)\s*:\s*(.*)$/);
+      if (m) {
+        const key = m[1].toLowerCase();
+        const val = m[2];
+        if (key === 'etablissement') config.etablissement = val;
+        else if (key === 'professeur') config.professeur = val;
+        else if (key === 'classe') config.classe = val;
+        else if (key === 'matiere') config.matiere = val;
+        else if (key === 'theme') config.theme = val;
+        else if (key === 'duree') config.duree = val;
+      }
+    } else if (mode === 'exercices') {
+      const mEx = trimmed.match(/^---\s*Exercice\s*\d+\s*---$/);
+      if (mEx) {
+        if (current) exercices.push(current);
+        current = { texte: '', enonce: '' };
+        continue;
+      }
+      if (trimmed.startsWith('TITRE:') && current) {
+        current.texte = trimmed.replace(/^TITRE:\s*/, '');
+      } else if (trimmed === 'ENONCE:' && current) {
+        // suite dans les lignes suivantes
+      } else if (current) {
+        if (!trimmed.startsWith('TITRE:') && !trimmed.startsWith('ENONCE:')) {
+          if (current.enonce || trimmed !== '') {
+            current.enonce += (current.enonce ? '\n' : '') + line;
+          }
+        }
+      }
+    }
+  }
+  if (current) exercices.push(current);
+
+  return { config, exercices, medias: [] };
+}
+
+function importTXTFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = parseTXT(e.target.result);
+      if (!data.exercices.length && !Object.keys(data.config).length) {
+        throw new Error('Aucun contenu reconnu');
+      }
+      appliquerFiche(data);
+      setFileInfo(`Import TXT : ${file.name}`);
+      showToast(`✅ ${file.name} importé avec succès`, 'success');
+    } catch (err) {
+      showToast('❌ Fichier TXT invalide : ' + err.message, 'error');
+    }
+  };
+  reader.onerror = () => showToast('❌ Erreur de lecture du fichier', 'error');
+  reader.readAsText(file, 'utf-8');
+}
+
+/* ============================================================
+   GESTION DES BOÎTES DE FICHIERS
+   ============================================================ */
+document.getElementById('box-export-json').addEventListener('click', exportJSON);
+document.getElementById('box-export-txt').addEventListener('click', exportTXT);
+
+document.getElementById('box-import-json').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'INPUT') document.getElementById('file-json').click();
+});
+document.getElementById('box-import-txt').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'INPUT') document.getElementById('file-txt').click();
+});
+
+document.getElementById('file-json').addEventListener('change', (e) => {
+  if (e.target.files[0]) importJSONFile(e.target.files[0]);
+  e.target.value = '';
+});
+document.getElementById('file-txt').addEventListener('change', (e) => {
+  if (e.target.files[0]) importTXTFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+[['box-import-json', 'file-json'], ['box-import-txt', 'file-txt']].forEach(([boxId, inputId]) => {
+  const box = document.getElementById(boxId);
+  const input = document.getElementById(inputId);
+  box.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    box.classList.add('dragover');
+  });
+  box.addEventListener('dragleave', () => box.classList.remove('dragover'));
+  box.addEventListener('drop', (e) => {
+    e.preventDefault();
+    box.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (inputId === 'file-json') {
+      if (file.name.endsWith('.json')) importJSONFile(file);
+      else showToast('❌ Veuillez déposer un fichier .json', 'error');
+    } else {
+      if (file.name.endsWith('.txt')) importTXTFile(file);
+      else showToast('❌ Veuillez déposer un fichier .txt', 'error');
+    }
+  });
+});
+
+/* ============================================================
+   APERÇU
+   ============================================================ */
+function genererApercu() {
+  const etab = document.getElementById('etablissement').value || 'Établissement';
+  const prof = document.getElementById('professeur').value || 'Professeur';
+  const classe = document.getElementById('classe').value;
+  const matiere = document.getElementById('matiere').value;
+  const theme = document.getElementById('theme').value || '—';
+  const duree = document.getElementById('duree').value;
+  const annee = new Date().getFullYear();
+  const date = new Date().toLocaleDateString('fr-FR', {
+    day: '2-digit', month: 'long', year: 'numeric'
+  });
+
+  let html = `
+    <div class="fiche-header">
+      <div class="fiche-logo">AMS</div>
+      <h2>${escapeHtml(etab)}</h2>
+      <p><strong>Année scolaire :</strong> ${annee} - ${annee + 1}</p>
+    </div>
+    <div class="fiche-meta">
+      <span><strong>Classe :</strong> ${classe}</span>
+      <span><strong>Matière :</strong> ${matiere}</span>
+      <span><strong>Durée :</strong> ${duree}</span>
+      <span><strong>Professeur :</strong> ${escapeHtml(prof)}</span>
+    </div>
+    <div style="text-align:center;margin-bottom:1.2rem;">
+      <strong>Fiche d'exercices — ${escapeHtml(theme)}</strong><br>
+      <em>Date : ${date}</em>
+    </div>
+  `;
+
+  if (exercices.length === 0) {
+    html += `<p style="text-align:center;color:#999;font-style:italic;">Aucun exercice ajouté.</p>`;
+  } else {
+    exercices.forEach((ex, i) => {
+      html += `
+        <div class="fiche-exo">
+          <h3>Exercice ${i + 1}${ex.texte ? ' — ' + escapeHtml(ex.texte) : ''}</h3>
+          <p class="enonce">${escapeHtml(ex.enonce || '(Énoncé vide)')}</p>
+        </div>
+      `;
+    });
+  }
+
+  // Ajout des médias (images uniquement dans l'aperçu)
+  const images = medias.filter(m => m.type.startsWith('image/'));
+  if (images.length > 0) {
+    html += `<div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid #ccc;">
+      <strong>Ressources jointes :</strong>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0.8rem;margin-top:0.8rem;">
+    `;
+    images.forEach(m => {
+      html += `<div style="text-align:center;">
+        <img src="${m.data}" alt="${escapeHtml(m.name)}" style="max-width:100%;border-radius:6px;border:1px solid #ddd;">
+        <div style="font-size:0.75rem;color:#666;margin-top:0.3rem;">${escapeHtml(m.name)}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  document.getElementById('apercu').innerHTML = html;
+  document.getElementById('apercu-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ============================================================
+   ÉVÉNEMENTS PRINCIPAUX
+   ============================================================ */
+document.getElementById('btn-add-exercice').addEventListener('click', () => ajouterExercice('', ''));
+document.getElementById('btn-generer').addEventListener('click', genererApercu);
+document.getElementById('btn-imprimer').addEventListener('click', () => {
+  genererApercu();
+  setTimeout(() => window.print(), 300);
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('Voulez-vous vraiment réinitialiser toutes les données ?')) {
+    document.getElementById('etablissement').value = '';
+    document.getElementById('professeur').value = '';
+    document.getElementById('theme').value = '';
+    document.getElementById('classe').value = '3ème';
+    document.getElementById('matiere').value = 'Mathématiques';
+    document.getElementById('duree').value = '2 h';
+    exercices = [];
+    medias = [];
+    renderExercices();
+    renderMedias();
+    document.getElementById('apercu').innerHTML = '';
+    document.getElementById('file-info').classList.remove('active');
+  }
+});
+
+/* ============================================================
+   DÉMARRAGE
+   ============================================================ */
+renderBiblio();
+renderAnnales('maths');
+renderMedias();
+ajouterExercice(
+  'Activités numériques',
+  "Calculer et donner le résultat sous forme irréductible :\nA = (2/3 + 3/4) × 5/6"
+);
+</script>
+</body>
+</html>
